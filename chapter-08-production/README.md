@@ -108,20 +108,20 @@ chapter-08-production/
         └── VersionPinnedProducer.java          # Blue-green deployment pattern
 ```
 
-## Running the Demos
+## Using the Code
 
-```bash
-# First, register a schema via curl (see environment setup above)
-curl -s -X POST "$SR_URL/subjects/production-test-value/versions?normalize=true" \
-  -H "Content-Type: application/vnd.schemaregistry.v1+json" \
-  ${SR_AUTH:+-u "$SR_AUTH"} \
-  -d '{"schema": "{\"type\":\"record\",\"name\":\"Account\",\"namespace\":\"com.bank.ch08\",\"fields\":[{\"name\":\"id\",\"type\":\"string\"},{\"name\":\"balance\",\"type\":\"long\"}]}"}'
+The Java classes in this chapter are **utility classes** to be integrated into your application:
 
-# Version pinning demo
-mvn exec:java -Dexec.mainClass="com.bank.ch08.VersionPinnedProducer"
+```java
+// Version-pinned producer for blue-green deployments
+VersionPinnedProducer<Account> producer = new VersionPinnedProducer<>(
+    bootstrapServers, schemaRegistryUrl, "account-events", 42);
+producer.send("ACC001", account);
 
-# Resilient client demo
-mvn exec:java -Dexec.mainClass="com.bank.ch08.ResilientSchemaRegistryClient"
+// Resilient client with cache fallback
+ResilientSchemaRegistryClient client = new ResilientSchemaRegistryClient(schemaRegistryUrl);
+client.prewarmCache(42, 43, 44);  // Pre-warm at startup
+ParsedSchema schema = client.getSchemaById(42);  // Falls back to cache if SR down
 ```
 
 ## Best Practices

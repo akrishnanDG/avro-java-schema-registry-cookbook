@@ -47,8 +47,8 @@
     },
     {
       "name": "metadata",
-      "type": ["null", {"type": "map", "values": "string"}],
-      "default": null,
+      "type": {"type": "map", "values": "string"},
+      "default": {},
       "doc": "Optional metadata for integration purposes. Max 10 entries."
     }
   ]

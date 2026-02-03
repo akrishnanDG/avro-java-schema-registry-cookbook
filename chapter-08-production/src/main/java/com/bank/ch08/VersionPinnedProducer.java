@@ -114,33 +114,4 @@ public class VersionPinnedProducer<V extends SpecificRecord> implements AutoClos
         producer.close();
     }
 
-    /**
-     * Demonstrates version pinning for blue-green deployment.
-     */
-    public static void demonstrateBlueGreenDeployment() {
-        log.info("=== Version Pinning for Blue-Green Deployment ===");
-        log.info("");
-        log.info("Scenario: Deploying new schema (v2) while keeping old (v1) running");
-        log.info("");
-        log.info("Step 1: Register new schema v2 (ID: 43) via CI/CD");
-        log.info("        Old schema v1 (ID: 42) still in use");
-        log.info("");
-        log.info("Step 2: Deploy 'green' producer instances pinned to ID 43");
-        log.info("        props.put(\"use.schema.id\", 43);");
-        log.info("");
-        log.info("Step 3: 'Blue' producer instances still use ID 42");
-        log.info("        Traffic splits between blue and green");
-        log.info("");
-        log.info("Step 4: Verify green instances working correctly");
-        log.info("        Monitor for errors, latency, etc.");
-        log.info("");
-        log.info("Step 5: Shift all traffic to green (ID 43)");
-        log.info("        Retire blue instances");
-        log.info("");
-        log.info("Benefit: Zero-downtime, instant rollback by reverting to ID 42");
-    }
-
-    public static void main(String[] args) {
-        demonstrateBlueGreenDeployment();
-    }
 }

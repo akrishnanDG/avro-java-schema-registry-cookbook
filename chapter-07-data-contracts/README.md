@@ -2,6 +2,122 @@
 
 Comprehensive implementation of Confluent Data Contracts with 33+ validation patterns, encryption rules, custom rule executors, global metadata/rules, and migration helpers.
 
+## Quick Start: Create Your First Data Contract
+
+This example creates a complete data contract with schema, rules, and metadata.
+
+### Step 1: Set Environment
+
+```bash
+# See main README for Confluent Cloud/Platform setup
+export SR_URL="http://localhost:8081"
+export SR_AUTH=""  # "API_KEY:API_SECRET" for Cloud/Platform
+```
+
+### Step 2: Create Schema File
+
+```bash
+cat > /tmp/Transaction.avsc << 'EOF'
+{
+  "type": "record",
+  "name": "Transaction",
+  "namespace": "com.bank.events",
+  "doc": "Financial transaction with data contract rules",
+  "fields": [
+    {"name": "transactionId", "type": "string", "doc": "Unique transaction ID"},
+    {"name": "accountId", "type": "string", "doc": "Source account"},
+    {"name": "amount", "type": "long", "doc": "Amount in cents (must be positive)"},
+    {"name": "currency", "type": "string", "default": "USD", "doc": "ISO 4217 currency"},
+    {"name": "email", "type": ["null", "string"], "default": null, "doc": "Customer email"},
+    {"name": "timestamp", "type": {"type": "long", "logicalType": "timestamp-millis"}}
+  ]
+}
+EOF
+```
+
+### Step 3: Create Rules File
+
+```bash
+cat > /tmp/Transaction.rules.json << 'EOF'
+{
+  "ruleSet": {
+    "domainRules": [
+      {
+        "name": "positiveAmount",
+        "doc": "Transaction amount must be positive",
+        "kind": "CONDITION",
+        "type": "CEL",
+        "mode": "WRITE",
+        "expr": "message.amount > 0",
+        "onFailure": "ERROR"
+      },
+      {
+        "name": "validCurrency",
+        "doc": "Must be valid ISO 4217 currency",
+        "kind": "CONDITION",
+        "type": "CEL",
+        "mode": "WRITE",
+        "expr": "message.currency in ['USD', 'EUR', 'GBP', 'JPY', 'CAD']",
+        "onFailure": "ERROR"
+      },
+      {
+        "name": "validEmail",
+        "doc": "Email format validation",
+        "kind": "CONDITION",
+        "type": "CEL",
+        "mode": "WRITE",
+        "expr": "message.email == null || message.email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\\\.[a-zA-Z]{2,}$')",
+        "onFailure": "DLQ"
+      }
+    ]
+  },
+  "metadata": {
+    "properties": {
+      "owner": "payments-team",
+      "compliance": "PCI-DSS",
+      "classification": "confidential"
+    }
+  }
+}
+EOF
+```
+
+### Step 4: Register the Data Contract
+
+```bash
+# Combine schema + rules and register
+jq -s '{
+  schemaType: "AVRO",
+  schema: (.[0] | @json),
+  ruleSet: .[1].ruleSet,
+  metadata: .[1].metadata
+}' /tmp/Transaction.avsc /tmp/Transaction.rules.json | \
+  curl -s -X POST "$SR_URL/subjects/transactions-value/versions?normalize=true" \
+    -H "Content-Type: application/vnd.schemaregistry.v1+json" \
+    ${SR_AUTH:+-u "$SR_AUTH"} \
+    -d @-
+```
+
+### Step 5: Verify the Data Contract
+
+```bash
+# Get schema with rules and metadata
+curl -s "$SR_URL/subjects/transactions-value/versions/latest" \
+  ${SR_AUTH:+-u "$SR_AUTH"} | jq
+
+# Check rule count
+curl -s "$SR_URL/subjects/transactions-value/versions/latest" \
+  ${SR_AUTH:+-u "$SR_AUTH"} | jq '.ruleSet.domainRules | length'
+# Output: 3
+```
+
+**That's it!** You now have a data contract that:
+- Rejects transactions with non-positive amounts (ERROR)
+- Rejects invalid currencies (ERROR)  
+- Routes invalid emails to DLQ (DLQ)
+
+---
+
 ## Data Contract Envelope Components
 
 The Schema Registry data contract envelope contains:
@@ -66,6 +182,175 @@ Rules execute at different points:
 | 31 | `orderTotalTolerance` | CONDITION | Total matches items sum ±$0.01 | ERROR |
 | 32 | `timestampFreshness` | CONDITION | Event not older than 24 hours | DLQ |
 | 33 | `requiredNonEmpty` | CONDITION | Field present and non-empty | ERROR |
+
+## CEL Expression Reference
+
+Copy these expressions into your `ruleSet.domainRules`:
+
+```json
+// 1. Email validation
+{"name": "validEmail", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.email == null || message.email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\\\.[a-zA-Z]{2,}$')",
+ "onFailure": "DLQ"}
+
+// 2. SSN validation (US)
+{"name": "validSSN", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.ssn == null || message.ssn.matches('^(?!000|666|9\\\\d{2})\\\\d{3}-(?!00)\\\\d{2}-(?!0000)\\\\d{4}$')",
+ "onFailure": "ERROR"}
+
+// 3. SSN masking (read-side)
+{"name": "maskSSN", "kind": "TRANSFORM", "type": "CEL", "mode": "READ",
+ "expr": "message.ssn == null ? null : '***-**-' + message.ssn.substring(message.ssn.size() - 4)"}
+
+// 4. Age validation (0-150)
+{"name": "validAge", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.age == null || (message.age >= 0 && message.age <= 150)",
+ "onFailure": "ERROR"}
+
+// 5. Adult requirement (18+)
+{"name": "adultRequired", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.age == null || message.age >= 18",
+ "onFailure": "ERROR"}
+
+// 6. Phone E.164 format
+{"name": "validPhoneE164", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.phone == null || message.phone.matches('^\\\\+[1-9]\\\\d{1,14}$')",
+ "onFailure": "DLQ"}
+
+// 7. ISO 4217 currency
+{"name": "validCurrency", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.currency in ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'INR', 'MXN']",
+ "onFailure": "ERROR"}
+
+// 8. Positive amount
+{"name": "positiveAmount", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.amount > 0",
+ "onFailure": "ERROR"}
+
+// 9. AML threshold ($10K)
+{"name": "amlAmountCheck", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.amount <= 10000 || message.amlApproved == true",
+ "onFailure": "DLQ"}
+
+// 10. Credit card format (13-19 digits)
+{"name": "validCreditCardFormat", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.cardNumber == null || message.cardNumber.matches('^[0-9]{13,19}$')",
+ "onFailure": "ERROR"}
+
+// 11. Credit card masking
+{"name": "maskCreditCard", "kind": "TRANSFORM", "type": "CEL", "mode": "READ",
+ "expr": "message.cardNumber == null ? null : '****-****-****-' + message.cardNumber.substring(message.cardNumber.size() - 4)"}
+
+// 12. US ABA routing number (9 digits)
+{"name": "validRoutingNumber", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.routingNumber == null || message.routingNumber.matches('^[0-9]{9}$')",
+ "onFailure": "ERROR"}
+
+// 13. US ZIP code
+{"name": "validZipCode", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.zipCode == null || message.zipCode.matches('^[0-9]{5}(-[0-9]{4})?$')",
+ "onFailure": "DLQ"}
+
+// 14. ISO 3166-1 alpha-2 country code
+{"name": "validCountryCode", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.country == null || message.country.matches('^[A-Z]{2}$')",
+ "onFailure": "ERROR"}
+
+// 15. Account number format
+{"name": "validAccountNumber", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.accountNumber.matches('^[A-Z]{2}[0-9]{10,18}$')",
+ "onFailure": "ERROR"}
+
+// 16. Non-negative balance
+{"name": "nonNegativeBalance", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.balance >= 0",
+ "onFailure": "ERROR"}
+
+// 17. Fraud score range (0-100)
+{"name": "validFraudScore", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.fraudScore >= 0 && message.fraudScore <= 100",
+ "onFailure": "ERROR"}
+
+// 18. High fraud score alert
+{"name": "highFraudScoreAlert", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.fraudScore < 75",
+ "onFailure": "DLQ"}
+
+// 19. Address present
+{"name": "addressPresent", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "has(message.address) && message.address.street != '' && message.address.city != ''",
+ "onFailure": "ERROR"}
+
+// 20. Valid hostname
+{"name": "validHostname", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.hostname == null || message.hostname.matches('^([a-zA-Z0-9]([a-zA-Z0-9\\\\-]{0,61}[a-zA-Z0-9])?\\\\.)+[a-zA-Z]{2,}$')",
+ "onFailure": "ERROR"}
+
+// 21. Valid UUID
+{"name": "validUUID", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.id == null || message.id.matches('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')",
+ "onFailure": "ERROR"}
+
+// 22. US phone 10 digits
+{"name": "validUSPhone10", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.phone == null || message.phone.matches('^[2-9]\\\\d{2}[2-9]\\\\d{6}$')",
+ "onFailure": "DLQ"}
+
+// 23. Valid channel enum
+{"name": "validChannel", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.channel in ['MOBILE', 'WEB', 'BRANCH', 'ATM', 'PHONE', 'API']",
+ "onFailure": "ERROR"}
+
+// 24. Adult age range (18-120)
+{"name": "validAdultAge", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.age == null || (message.age >= 18 && message.age <= 120)",
+ "onFailure": "ERROR"}
+
+// 25. Date chronology (end > start)
+{"name": "validDateChronology", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.startDate == null || message.endDate == null || timestamp(message.endDate) > timestamp(message.startDate)",
+ "onFailure": "ERROR"}
+
+// 26. US state codes
+{"name": "validUSStateCode", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.state == null || message.state in ['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY','DC','PR','VI','GU','AS','MP']",
+ "onFailure": "ERROR"}
+
+// 27. Business Tax ID required
+{"name": "businessTaxIdRequired", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "message.accountType != 'BUSINESS' || (has(message.taxId) && message.taxId.matches('^\\\\d{2}-\\\\d{7}$'))",
+ "onFailure": "ERROR"}
+
+// 28. PII fields validation
+{"name": "piiFieldsValid", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "(message.ssn == null || message.ssn.matches('^\\\\d{3}-\\\\d{2}-\\\\d{4}$')) && (message.dateOfBirth == null || message.dateOfBirth.matches('^\\\\d{4}-\\\\d{2}-\\\\d{2}$'))",
+ "onFailure": "ERROR"}
+
+// 29. Email XOR phone (exactly one)
+{"name": "emailXorPhone", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "(has(message.email) && message.email != '' && (!has(message.phone) || message.phone == '')) || (has(message.phone) && message.phone != '' && (!has(message.email) || message.email == ''))",
+ "onFailure": "ERROR"}
+
+// 30. Email OR phone required (at least one)
+{"name": "emailOrPhoneRequired", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "(has(message.email) && message.email != '') || (has(message.phone) && message.phone != '')",
+ "onFailure": "ERROR"}
+
+// 31. Order total tolerance
+{"name": "orderTotalTolerance", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "math.abs(message.total - message.itemsSum) <= 0.01",
+ "onFailure": "ERROR"}
+
+// 32. Timestamp freshness (24h)
+{"name": "timestampFreshness", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "!has(message.eventTime) || (now - timestamp(message.eventTime)) < duration('24h')",
+ "onFailure": "DLQ"}
+
+// 33. Required non-empty
+{"name": "requiredNonEmpty", "kind": "CONDITION", "type": "CEL", "mode": "WRITE",
+ "expr": "has(message.value) && message.value != ''",
+ "onFailure": "ERROR"}
+```
 
 ## Custom Java Rule Implementation
 
@@ -462,20 +747,12 @@ chapter-07-data-contracts/
 │       └── Transaction.avsc
 ├── src/main/java/
 │   └── com/bank/ch07/
-│       ├── rules/
-│       │   ├── CustomValidationRule.java    # Custom rule interface
-│       │   ├── RuleExecutor.java            # Rule orchestration
-│       │   └── LuhnValidationRule.java      # Luhn checksum example
-│       ├── QualityRulesLibrary.java         # 33 CEL rule patterns + regex
-│       └── ValidatingProducer.java          # Producer with rule validation
-└── README.md
-```
-
-## Running the Demos
-
-```bash
-# Quality rules library (view all 33 patterns)
-mvn exec:java -Dexec.mainClass="com.bank.ch07.QualityRulesLibrary"
+│       ├── ValidatingProducer.java          # Producer with rule validation
+│       └── rules/
+│           ├── CustomValidationRule.java    # Custom rule interface
+│           ├── RuleExecutor.java            # Rule orchestration
+│           └── LuhnValidationRule.java      # Luhn checksum example
+└── README.md                                # 33 CEL rules documented here
 ```
 
 ## Limitations

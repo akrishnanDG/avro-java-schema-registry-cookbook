@@ -68,7 +68,8 @@ public class SpecificRecordDemo {
         props.put(ProducerConfig.ACKS_CONFIG, "all");
         
         props.put("schema.registry.url", schemaRegistryUrl);
-        props.put("auto.register.schemas", true);  // For demo - false in production
+        // PRODUCTION: Schemas must be pre-registered via curl (see README.md)
+        props.put("auto.register.schemas", false);
         props.put("value.subject.name.strategy", TopicNameStrategy.class.getName());
 
         try (KafkaProducer<String, Account> producer = new KafkaProducer<>(props)) {
@@ -80,7 +81,7 @@ public class SpecificRecordDemo {
                 .setStatus(AccountStatus.ACTIVE)
                 .setOwnerName(ownerName)
                 .setOpenedAt(Instant.now())
-                .setMetadata(Map.of("source", "SpecificRecordDemo"))
+                .setMetadata(Map.of("source", "SpecificRecordDemo"))  // Optional field
                 .build();
             
             // Compile error if you try:
@@ -185,34 +186,12 @@ public class SpecificRecordDemo {
         }
     }
 
-    /**
-     * Demonstrates the difference between GenericRecord and SpecificRecord.
-     */
-    public void compareGenericVsSpecific() {
-        log.info("=== GenericRecord vs SpecificRecord Comparison ===");
-        log.info("");
-        log.info("GenericRecord:");
-        log.info("  Object value = record.get(\"balance\");  // Returns Object");
-        log.info("  long balance = (Long) value;             // Cast required");
-        log.info("  record.get(\"balanse\");                  // Typo = runtime null/error");
-        log.info("");
-        log.info("SpecificRecord (Account):");
-        log.info("  long balance = account.getBalance();     // Returns long directly");
-        log.info("  account.getBalanse();                    // Typo = compile error!");
-        log.info("");
-        log.info("RECOMMENDATION: Always use SpecificRecord for business applications.");
-        log.info("Reserve GenericRecord for schema-agnostic tooling.");
-    }
-
     public static void main(String[] args) {
-        String bootstrapServers = "localhost:9092";
-        String schemaRegistryUrl = "http://localhost:8081";
+        String bootstrapServers = System.getenv().getOrDefault("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092");
+        String schemaRegistryUrl = System.getenv().getOrDefault("SCHEMA_REGISTRY_URL", "http://localhost:8081");
         String topic = "account-events";
 
         SpecificRecordDemo demo = new SpecificRecordDemo(bootstrapServers, schemaRegistryUrl);
-        
-        // Show the comparison
-        demo.compareGenericVsSpecific();
         
         // Produce some records
         demo.produceSpecificRecord(topic, "ACC001", 10000L, "John Doe");

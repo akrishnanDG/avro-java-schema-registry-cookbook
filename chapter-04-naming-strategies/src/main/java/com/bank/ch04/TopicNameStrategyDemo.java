@@ -91,38 +91,12 @@ public class TopicNameStrategyDemo {
         producer.close();
     }
 
-    /**
-     * Explains why TopicNameStrategy is the recommended approach.
-     */
-    public static void explainTopicNameStrategy() {
-        log.info("=== Why TopicNameStrategy is Recommended ===");
-        log.info("");
-        log.info("Subject naming: {topic}-key, {topic}-value");
-        log.info("");
-        log.info("BENEFITS:");
-        log.info("  1. PREDICTABLE: Given topic 'payments', subject is 'payments-value'");
-        log.info("  2. DISCOVERABLE: Easy to find schemas for a topic");
-        log.info("  3. GOVERNABLE: Topic owners control the schema");
-        log.info("  4. ONE-TO-ONE: Each topic has exactly one value schema");
-        log.info("");
-        log.info("COMPARED TO RecordNameStrategy:");
-        log.info("  RecordNameStrategy: subject = record's full name (com.bank.ch04.AccountCreatedEvent)");
-        log.info("  Problem: Same record type used on multiple topics shares ONE schema version");
-        log.info("  Problem: Hard to discover which topics use which schemas");
-        log.info("  Problem: Global schema evolution across all topics");
-        log.info("");
-        log.info("RECOMMENDATION: ALWAYS use TopicNameStrategy for production systems.");
-    }
-
     public static void main(String[] args) {
-        explainTopicNameStrategy();
-        
-        String bootstrapServers = "localhost:9092";
-        String schemaRegistryUrl = "http://localhost:8081";
+        String bootstrapServers = System.getenv().getOrDefault("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092");
+        String schemaRegistryUrl = System.getenv().getOrDefault("SCHEMA_REGISTRY_URL", "http://localhost:8081");
         String topic = "account-events";
 
-        TopicNameStrategyDemo demo = new TopicNameStrategyDemo(
-            bootstrapServers, schemaRegistryUrl, topic);
+        TopicNameStrategyDemo demo = new TopicNameStrategyDemo(bootstrapServers, schemaRegistryUrl, topic);
         
         try {
             demo.sendAccountCreatedEvent("ACC001", "John Doe", 10000L);

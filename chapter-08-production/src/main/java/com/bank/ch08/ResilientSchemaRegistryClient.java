@@ -154,30 +154,4 @@ public class ResilientSchemaRegistryClient {
         double hitRate
     ) {}
 
-    /**
-     * Demonstrates the resilient client.
-     */
-    public static void main(String[] args) {
-        log.info("=== Resilient Schema Registry Client ===");
-        log.info("");
-        log.info("This client provides graceful degradation during Schema Registry outages.");
-        log.info("");
-        log.info("Usage:");
-        log.info("  ResilientSchemaRegistryClient client = new ResilientSchemaRegistryClient(url);");
-        log.info("  ");
-        log.info("  // Pre-warm cache at startup");
-        log.info("  client.prewarmCache(42, 43, 44);");
-        log.info("  ");
-        log.info("  // Get schema - falls back to cache if SR is down");
-        log.info("  ParsedSchema schema = client.getSchemaById(42);");
-        log.info("");
-        log.info("Benefits:");
-        log.info("  - Existing messages continue to be processed during SR outage");
-        log.info("  - No need to wait for SR recovery for cached schemas");
-        log.info("  - Monitoring via cache stats");
-        log.info("");
-        log.info("Limitations:");
-        log.info("  - New schemas (not in cache) will fail during outage");
-        log.info("  - Schema registration still requires SR availability");
-    }
 }

@@ -43,9 +43,8 @@ cd docker && docker compose up -d
 # Run the compatibility test suite (47 tests)
 cd ../chapter-03-compatibility && mvn test
 
-# Explore data contract patterns
-cd ../chapter-07-data-contracts
-mvn exec:java -Dexec.mainClass="com.bank.ch07.QualityRulesLibrary" -q
+# Run integration tests
+cd ../integration-tests && mvn verify -q
 ```
 
 > **Java 21 Users**: Add `MAVEN_OPTS="-Djava.security.manager=allow"` before Maven commands when connecting to Confluent Cloud.
@@ -344,12 +343,12 @@ export SR_API_KEY="your-sr-api-key"
 export SR_API_SECRET="your-sr-api-secret"
 ```
 
-Then run:
+Then run the SpecificRecord demo:
 
 ```bash
 cd chapter-02-java-setup
 MAVEN_OPTS="-Djava.security.manager=allow" \
-mvn exec:java -Dexec.mainClass="com.bank.ch02.ConfluentCloudTest" -q
+mvn exec:java -Dexec.mainClass="com.bank.ch02.SpecificRecordDemo" -q
 ```
 
 ---

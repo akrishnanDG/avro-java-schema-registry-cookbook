@@ -27,9 +27,7 @@ chapter-02-java-setup/
 ├── src/main/java/
 │   └── com/bank/ch02/
 │       ├── GenericRecordDemo.java    # Schema-agnostic processing
-│       ├── SpecificRecordDemo.java   # Type-safe processing (recommended)
-│       ├── ConfluentCloudSetup.java  # Cloud configuration
-│       └── ConfluentPlatformSetup.java # Self-managed configuration
+│       └── SpecificRecordDemo.java   # Type-safe processing (recommended)
 ```
 
 ## Maven Configuration
@@ -97,14 +95,20 @@ docker compose up -d
 export SR_URL="http://localhost:8081"
 export SR_AUTH=""  # Empty for local, "API_KEY:API_SECRET" for Cloud/Platform
 
-# Register the Account schema (with normalization)
+# Register the Account schema for SpecificRecord demo (with normalization)
 curl -s -X POST "$SR_URL/subjects/account-events-value/versions?normalize=true" \
   -H "Content-Type: application/vnd.schemaregistry.v1+json" \
   ${SR_AUTH:+-u "$SR_AUTH"} \
-  -d '{"schema": "{\"type\":\"record\",\"name\":\"Account\",\"namespace\":\"com.bank.ch02\",\"fields\":[{\"name\":\"accountId\",\"type\":\"string\"},{\"name\":\"ownerName\",\"type\":\"string\"},{\"name\":\"balance\",\"type\":\"long\",\"default\":0},{\"name\":\"accountType\",\"type\":{\"type\":\"enum\",\"name\":\"AccountType\",\"symbols\":[\"CHECKING\",\"SAVINGS\",\"MONEY_MARKET\"]}},{\"name\":\"email\",\"type\":[\"null\",\"string\"],\"default\":null},{\"name\":\"createdAt\",\"type\":{\"type\":\"long\",\"logicalType\":\"timestamp-millis\"}}]}"}'
+  -d '{"schema": "{\"type\":\"record\",\"name\":\"Account\",\"namespace\":\"com.bank.ch02\",\"fields\":[{\"name\":\"accountId\",\"type\":\"string\"},{\"name\":\"ownerName\",\"type\":\"string\"},{\"name\":\"balance\",\"type\":\"long\",\"default\":0},{\"name\":\"status\",\"type\":{\"type\":\"enum\",\"name\":\"AccountStatus\",\"symbols\":[\"UNKNOWN\",\"ACTIVE\",\"PENDING\",\"SUSPENDED\",\"CLOSED\"]},\"default\":\"UNKNOWN\"},{\"name\":\"currency\",\"type\":\"string\",\"default\":\"USD\"},{\"name\":\"openedAt\",\"type\":{\"type\":\"long\",\"logicalType\":\"timestamp-millis\"}},{\"name\":\"metadata\",\"type\":{\"type\":\"map\",\"values\":\"string\"},\"default\":{}}]}"}'
+
+# Register schema for GenericRecord demo
+curl -s -X POST "$SR_URL/subjects/account-events-generic-value/versions?normalize=true" \
+  -H "Content-Type: application/vnd.schemaregistry.v1+json" \
+  ${SR_AUTH:+-u "$SR_AUTH"} \
+  -d '{"schema": "{\"type\":\"record\",\"name\":\"Account\",\"namespace\":\"com.bank.ch02.generic\",\"fields\":[{\"name\":\"accountId\",\"type\":\"string\"},{\"name\":\"balance\",\"type\":\"long\"},{\"name\":\"currency\",\"type\":\"string\",\"default\":\"USD\"},{\"name\":\"ownerName\",\"type\":\"string\"},{\"name\":\"openedAt\",\"type\":{\"type\":\"long\",\"logicalType\":\"timestamp-millis\"}}]}"}'
 
 # Verify
-curl -s "$SR_URL/subjects/account-events-value/versions/latest" ${SR_AUTH:+-u "$SR_AUTH"} | jq
+curl -s "$SR_URL/subjects" ${SR_AUTH:+-u "$SR_AUTH"} | jq
 ```
 
 ### Step 2: Generate Avro Classes

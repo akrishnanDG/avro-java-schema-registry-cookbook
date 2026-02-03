@@ -86,7 +86,8 @@ public class GenericRecordDemo {
         props.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         props.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, KafkaAvroSerializer.class);
         props.put("schema.registry.url", schemaRegistryUrl);
-        props.put("auto.register.schemas", true);  // For demo - false in production
+        // PRODUCTION: Schemas must be pre-registered via curl (see README.md)
+        props.put("auto.register.schemas", false);
 
         try (KafkaProducer<String, GenericRecord> producer = new KafkaProducer<>(props)) {
             // Create GenericRecord manually
