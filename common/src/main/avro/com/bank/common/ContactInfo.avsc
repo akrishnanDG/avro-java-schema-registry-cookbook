@@ -1,0 +1,48 @@
+{
+  "type": "record",
+  "name": "ContactInfo",
+  "namespace": "com.bank.common",
+  "doc": "Contact information for customers, merchants, and other entities. Contains email, phone, and optional preferences for communication channels.",
+  "fields": [
+    {
+      "name": "email",
+      "type": "string",
+      "doc": "Primary email address. Must be valid RFC 5322 format. Used for account notifications and statements."
+    },
+    {
+      "name": "phoneNumber",
+      "type": "string",
+      "doc": "Primary phone number in E.164 format (e.g., '+14155551234'). Required for 2FA and account recovery."
+    },
+    {
+      "name": "alternatePhone",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Secondary phone number in E.164 format. Optional backup for account recovery."
+    },
+    {
+      "name": "preferredContactMethod",
+      "type": {
+        "type": "enum",
+        "name": "ContactMethod",
+        "doc": "Preferred method of contact for non-urgent communications.",
+        "symbols": ["UNKNOWN", "EMAIL", "SMS", "PHONE", "MAIL"],
+        "default": "UNKNOWN"
+      },
+      "default": "UNKNOWN",
+      "doc": "Customer's preferred method of contact. UNKNOWN used as default for forward compatibility."
+    },
+    {
+      "name": "emailVerified",
+      "type": "boolean",
+      "default": false,
+      "doc": "Whether the email address has been verified via confirmation link."
+    },
+    {
+      "name": "phoneVerified",
+      "type": "boolean",
+      "default": false,
+      "doc": "Whether the phone number has been verified via SMS/call verification."
+    }
+  ]
+}

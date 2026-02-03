@@ -1,0 +1,52 @@
+{
+  "type": "record",
+  "name": "AuditInfo",
+  "namespace": "com.bank.common",
+  "doc": "Standard audit trail information attached to all domain events. Captures who, when, and from where changes originated. Required for regulatory compliance and debugging.",
+  "fields": [
+    {
+      "name": "createdAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Timestamp when the record was created, in UTC milliseconds since epoch."
+    },
+    {
+      "name": "createdBy",
+      "type": "string",
+      "doc": "Identifier of the user or system that created this record. Format: 'user:<userId>' for human users, 'system:<serviceName>' for automated processes."
+    },
+    {
+      "name": "lastModifiedAt",
+      "type": ["null", {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      }],
+      "default": null,
+      "doc": "Timestamp of last modification, in UTC milliseconds since epoch. Null if never modified after creation."
+    },
+    {
+      "name": "lastModifiedBy",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Identifier of user/system that last modified this record. Null if never modified."
+    },
+    {
+      "name": "correlationId",
+      "type": "string",
+      "doc": "Unique identifier for tracing requests across services. Format: UUID v4. Used for distributed tracing and debugging."
+    },
+    {
+      "name": "sourceSystem",
+      "type": "string",
+      "doc": "Name of the system/service that originated this event. Examples: 'account-service', 'payment-gateway', 'mobile-app'."
+    },
+    {
+      "name": "sourceIp",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "IP address of the originating request. Null for system-generated events. Used for security auditing."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "type": "record",
+  "name": "AccountUpdatedEvent",
+  "namespace": "com.bank.ch04",
+  "doc": "Event emitted when an account is updated. Part of account-events topic.",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "doc": "Unique event identifier (UUID v4)."
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Event timestamp in UTC milliseconds."
+    },
+    {
+      "name": "accountId",
+      "type": "string",
+      "doc": "The ID of the updated account."
+    },
+    {
+      "name": "previousBalance",
+      "type": "long",
+      "doc": "Balance before the update (cents)."
+    },
+    {
+      "name": "newBalance",
+      "type": "long",
+      "doc": "Balance after the update (cents)."
+    }
+  ]
+}

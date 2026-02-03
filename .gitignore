@@ -1,0 +1,111 @@
+# ═══════════════════════════════════════════════════════════════
+# CREDENTIALS & SENSITIVE DATA
+# ═══════════════════════════════════════════════════════════════
+
+# Environment files with secrets
+.env
+.env.*
+*.env
+env.local
+env.*.local
+
+# Credential files
+credentials.properties
+secrets.properties
+*.secret
+*.secrets
+**/secrets/
+**/credentials/
+
+# API keys and tokens
+api-key*
+apikey*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.truststore
+
+# Cloud provider configs
+.confluent/
+confluent.properties
+cloud.properties
+ccloud.properties
+
+# ═══════════════════════════════════════════════════════════════
+# MAVEN BUILD
+# ═══════════════════════════════════════════════════════════════
+
+target/
+classpath.txt
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# ═══════════════════════════════════════════════════════════════
+# IDE
+# ═══════════════════════════════════════════════════════════════
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# NetBeans
+nb-configuration.xml
+
+# ═══════════════════════════════════════════════════════════════
+# OS FILES
+# ═══════════════════════════════════════════════════════════════
+
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ═══════════════════════════════════════════════════════════════
+# LOGS & TEMP FILES
+# ═══════════════════════════════════════════════════════════════
+
+*.log
+logs/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# ═══════════════════════════════════════════════════════════════
+# DOCKER
+# ═══════════════════════════════════════════════════════════════
+
+# Docker Compose override (may contain local secrets)
+docker-compose.override.yml
+docker-compose.local.yml
+
+# Docker volumes data
+docker/data/
+docker/volumes/

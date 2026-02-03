@@ -1,0 +1,55 @@
+{
+  "type": "record",
+  "name": "Account",
+  "namespace": "com.bank.ch02",
+  "doc": "Bank account entity used for demonstrating GenericRecord vs SpecificRecord.",
+  "fields": [
+    {
+      "name": "accountId",
+      "type": "string",
+      "doc": "Unique account identifier. Format: 2-letter country code + 12 digits."
+    },
+    {
+      "name": "balance",
+      "type": "long",
+      "doc": "Account balance in cents (to avoid floating-point issues)."
+    },
+    {
+      "name": "currency",
+      "type": "string",
+      "default": "USD",
+      "doc": "ISO 4217 currency code. Defaults to USD for domestic accounts."
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "AccountStatus",
+        "doc": "Current state of the account in its lifecycle.",
+        "symbols": ["UNKNOWN", "PENDING", "ACTIVE", "SUSPENDED", "CLOSED"],
+        "default": "UNKNOWN"
+      },
+      "default": "UNKNOWN",
+      "doc": "Account lifecycle status. UNKNOWN used for forward compatibility."
+    },
+    {
+      "name": "ownerName",
+      "type": "string",
+      "doc": "Full name of the account owner."
+    },
+    {
+      "name": "openedAt",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Timestamp when account was opened, in UTC milliseconds since epoch."
+    },
+    {
+      "name": "metadata",
+      "type": ["null", {"type": "map", "values": "string"}],
+      "default": null,
+      "doc": "Optional metadata for integration purposes. Max 10 entries."
+    }
+  ]
+}

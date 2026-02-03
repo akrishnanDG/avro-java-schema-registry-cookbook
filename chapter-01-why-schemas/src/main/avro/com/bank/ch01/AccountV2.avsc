@@ -1,0 +1,23 @@
+{
+  "type": "record",
+  "name": "AccountV2",
+  "namespace": "com.bank.ch01",
+  "doc": "Version 2 of the Account schema - adds fraudScore field. This demonstrates schema evolution.",
+  "fields": [
+    {
+      "name": "accountId",
+      "type": "string",
+      "doc": "Unique account identifier."
+    },
+    {
+      "name": "balance",
+      "type": "long",
+      "doc": "Account balance in cents."
+    },
+    {
+      "name": "fraudScore",
+      "type": "int",
+      "doc": "Fraud risk score (0-100). Higher means more suspicious."
+    }
+  ]
+}

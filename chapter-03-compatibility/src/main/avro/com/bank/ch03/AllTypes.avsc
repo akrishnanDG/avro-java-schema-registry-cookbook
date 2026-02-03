@@ -1,0 +1,152 @@
+{
+  "type": "record",
+  "name": "AllTypes",
+  "namespace": "com.bank.ch03",
+  "doc": "Demonstrates all Avro types for compatibility testing. Each field showcases a different Avro type.",
+  "fields": [
+    {
+      "name": "nullableField",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "UNION type with null - represents optional fields."
+    },
+    {
+      "name": "booleanField",
+      "type": "boolean",
+      "default": false,
+      "doc": "BOOLEAN primitive type."
+    },
+    {
+      "name": "intField",
+      "type": "int",
+      "default": 0,
+      "doc": "INT (32-bit signed) primitive type."
+    },
+    {
+      "name": "longField",
+      "type": "long",
+      "default": 0,
+      "doc": "LONG (64-bit signed) primitive type."
+    },
+    {
+      "name": "floatField",
+      "type": "float",
+      "default": 0.0,
+      "doc": "FLOAT (32-bit IEEE 754) primitive type."
+    },
+    {
+      "name": "doubleField",
+      "type": "double",
+      "default": 0.0,
+      "doc": "DOUBLE (64-bit IEEE 754) primitive type."
+    },
+    {
+      "name": "bytesField",
+      "type": "bytes",
+      "default": "",
+      "doc": "BYTES primitive type - arbitrary byte sequence."
+    },
+    {
+      "name": "stringField",
+      "type": "string",
+      "default": "",
+      "doc": "STRING primitive type - UTF-8 encoded."
+    },
+    {
+      "name": "enumField",
+      "type": {
+        "type": "enum",
+        "name": "SampleEnum",
+        "symbols": ["UNKNOWN", "VALUE_A", "VALUE_B"],
+        "default": "UNKNOWN"
+      },
+      "default": "UNKNOWN",
+      "doc": "ENUM complex type."
+    },
+    {
+      "name": "arrayField",
+      "type": {
+        "type": "array",
+        "items": "string"
+      },
+      "default": [],
+      "doc": "ARRAY complex type."
+    },
+    {
+      "name": "mapField",
+      "type": {
+        "type": "map",
+        "values": "string"
+      },
+      "default": {},
+      "doc": "MAP complex type - keys are always strings."
+    },
+    {
+      "name": "fixedField",
+      "type": {
+        "type": "fixed",
+        "name": "FixedUUID",
+        "size": 16
+      },
+      "doc": "FIXED complex type - fixed-size byte array."
+    },
+    {
+      "name": "decimalField",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 10,
+        "scale": 2
+      },
+      "doc": "DECIMAL logical type - precise financial amounts."
+    },
+    {
+      "name": "uuidField",
+      "type": {
+        "type": "string",
+        "logicalType": "uuid"
+      },
+      "doc": "UUID logical type - unique identifier."
+    },
+    {
+      "name": "dateField",
+      "type": {
+        "type": "int",
+        "logicalType": "date"
+      },
+      "default": 0,
+      "doc": "DATE logical type - days since epoch."
+    },
+    {
+      "name": "timeField",
+      "type": {
+        "type": "int",
+        "logicalType": "time-millis"
+      },
+      "default": 0,
+      "doc": "TIME-MILLIS logical type - milliseconds since midnight."
+    },
+    {
+      "name": "timestampField",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "default": 0,
+      "doc": "TIMESTAMP-MILLIS logical type - milliseconds since epoch."
+    },
+    {
+      "name": "nestedRecord",
+      "type": ["null", {
+        "type": "record",
+        "name": "NestedRecord",
+        "fields": [
+          {"name": "nestedString", "type": "string"},
+          {"name": "nestedInt", "type": "int", "default": 0}
+        ]
+      }],
+      "default": null,
+      "doc": "RECORD complex type (nested)."
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "type": "record",
+  "name": "Money",
+  "namespace": "com.bank.common",
+  "doc": "Represents a monetary amount with currency. Uses decimal type for precise financial calculations without floating-point errors. This is the canonical representation of money throughout the banking platform.",
+  "fields": [
+    {
+      "name": "amount",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 15,
+        "scale": 2
+      },
+      "doc": "The monetary amount with 2 decimal places. Supports values up to 9,999,999,999,999.99. Always stored as the exact value without floating-point representation."
+    },
+    {
+      "name": "currency",
+      "type": "string",
+      "default": "USD",
+      "doc": "ISO 4217 currency code (e.g., 'USD', 'EUR', 'GBP'). Defaults to USD for domestic transactions."
+    }
+  ]
+}

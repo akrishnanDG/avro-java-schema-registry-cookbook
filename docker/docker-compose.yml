@@ -1,0 +1,155 @@
+---
+# Confluent Platform Docker Compose for Schema Registry Cookbook
+# Uses KRaft mode (no ZooKeeper) for modern Kafka deployment
+#
+# Usage:
+#   docker-compose up -d          # Start all services
+#   docker-compose down           # Stop all services
+#   docker-compose logs -f        # View logs
+#
+# Services:
+#   - Kafka Broker (KRaft mode): localhost:9092
+#   - Schema Registry: localhost:8081
+#   - Control Center: localhost:9021 (optional UI)
+
+version: '3.8'
+
+services:
+  # ============================================================
+  # Kafka Broker (KRaft Mode - No ZooKeeper)
+  # ============================================================
+  broker:
+    image: confluentinc/cp-kafka:7.6.0
+    hostname: broker
+    container_name: broker
+    ports:
+      - "9092:9092"      # External listener for host applications
+      - "9101:9101"      # JMX
+    environment:
+      # KRaft Configuration
+      KAFKA_NODE_ID: 1
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://broker:29092,PLAINTEXT_HOST://localhost:9092'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_JMX_PORT: 9101
+      KAFKA_JMX_HOSTNAME: localhost
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@broker:29093'
+      KAFKA_LISTENERS: 'PLAINTEXT://broker:29092,CONTROLLER://broker:29093,PLAINTEXT_HOST://0.0.0.0:9092'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_LOG_DIRS: '/tmp/kraft-combined-logs'
+      # Generate cluster ID on first start
+      CLUSTER_ID: 'MkU3OEVBNTcwNTJENDM2Qk'
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # ============================================================
+  # Schema Registry
+  # ============================================================
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.6.0
+    hostname: schema-registry
+    container_name: schema-registry
+    depends_on:
+      broker:
+        condition: service_healthy
+    ports:
+      - "8081:8081"
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: 'broker:29092'
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      # Enable schema normalization
+      SCHEMA_REGISTRY_SCHEMA_COMPATIBILITY_LEVEL: backward
+      # Enable debug logging for troubleshooting
+      SCHEMA_REGISTRY_LOG4J_ROOT_LOGLEVEL: INFO
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/subjects"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # ============================================================
+  # Control Center (Optional - UI for monitoring)
+  # Access at http://localhost:9021
+  # ============================================================
+  control-center:
+    image: confluentinc/cp-enterprise-control-center:7.6.0
+    hostname: control-center
+    container_name: control-center
+    depends_on:
+      broker:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
+    ports:
+      - "9021:9021"
+    environment:
+      CONTROL_CENTER_BOOTSTRAP_SERVERS: 'broker:29092'
+      CONTROL_CENTER_SCHEMA_REGISTRY_URL: "http://schema-registry:8081"
+      CONTROL_CENTER_REPLICATION_FACTOR: 1
+      CONTROL_CENTER_INTERNAL_TOPICS_PARTITIONS: 1
+      CONTROL_CENTER_MONITORING_INTERCEPTOR_TOPIC_PARTITIONS: 1
+      CONFLUENT_METRICS_TOPIC_REPLICATION: 1
+      PORT: 9021
+    profiles:
+      - ui  # Only starts with: docker-compose --profile ui up
+
+  # ============================================================
+  # Init Container - Creates topics for the cookbook examples
+  # ============================================================
+  init-kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    hostname: init-kafka
+    container_name: init-kafka
+    depends_on:
+      broker:
+        condition: service_healthy
+      schema-registry:
+        condition: service_healthy
+    entrypoint: ['/bin/sh', '-c']
+    command: |
+      "
+      echo 'Waiting for Kafka to be ready...'
+      sleep 5
+      
+      echo 'Creating topics for Schema Registry Cookbook...'
+      
+      # Chapter 1: Why Schemas
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic account-events --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic account-events-no-schema --partitions 3 --replication-factor 1
+      
+      # Chapter 3: Compatibility
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic account-events-backward --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic account-events-forward --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic account-events-full --partitions 3 --replication-factor 1
+      
+      # Chapter 7: Data Contracts
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic transactions --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic transactions-dlq --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic customers --partitions 3 --replication-factor 1
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic customers-dlq --partitions 3 --replication-factor 1
+      
+      # Chapter 8: Production Patterns
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic payments --partitions 6 --replication-factor 1
+      kafka-topics --bootstrap-server broker:29092 --create --if-not-exists --topic fraud-alerts --partitions 3 --replication-factor 1
+      
+      echo 'Topics created successfully!'
+      kafka-topics --bootstrap-server broker:29092 --list
+      "
+
+networks:
+  default:
+    name: sr-cookbook-network
+
+volumes:
+  broker-data:

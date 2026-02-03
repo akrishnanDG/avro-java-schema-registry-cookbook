@@ -1,0 +1,131 @@
+{
+  "type": "record",
+  "name": "TransactionEvent",
+  "namespace": "com.bank.events.transactions.v1",
+  "doc": "Financial transaction event emitted when a transaction is processed. Part of the core banking event stream. Consumers: fraud-detection, analytics, notifications.",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": {
+        "type": "string",
+        "logicalType": "uuid"
+      },
+      "doc": "Unique identifier for this event (UUID v4). Used for deduplication and tracing. Example: '550e8400-e29b-41d4-a716-446655440000'"
+    },
+    {
+      "name": "eventTimestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "UTC timestamp when this event was created. Used for event ordering and SLO tracking."
+    },
+    {
+      "name": "eventVersion",
+      "type": "string",
+      "default": "1.0",
+      "doc": "Schema version identifier for routing. Format: major.minor. Consumers should handle unknown versions gracefully."
+    },
+    {
+      "name": "transactionId",
+      "type": "string",
+      "doc": "Unique business identifier for the transaction. Format: 'TXN' + 15 alphanumeric chars. Example: 'TXNABC123456789012'"
+    },
+    {
+      "name": "amount",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 15,
+        "scale": 2
+      },
+      "doc": "Transaction amount with 2 decimal places. Positive for credits, negative for debits. Range: -9999999999999.99 to 9999999999999.99"
+    },
+    {
+      "name": "currency",
+      "type": "string",
+      "default": "USD",
+      "doc": "ISO 4217 currency code. Defaults to USD for domestic transactions. Supported: USD, EUR, GBP, JPY, CAD."
+    },
+    {
+      "name": "sourceAccountId",
+      "type": "string",
+      "doc": "Source account identifier. Format: 2-letter country code + 12 digits. Example: 'US123456789012'"
+    },
+    {
+      "name": "destinationAccountId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Destination account for transfers. Null for withdrawals and fees. Same format as sourceAccountId."
+    },
+    {
+      "name": "transactionType",
+      "type": {
+        "type": "enum",
+        "name": "TransactionType",
+        "doc": "Classification of the transaction for routing and reporting.",
+        "symbols": ["UNKNOWN", "DEPOSIT", "WITHDRAWAL", "TRANSFER", "PAYMENT", "FEE", "REFUND", "ADJUSTMENT"],
+        "default": "UNKNOWN"
+      },
+      "default": "UNKNOWN",
+      "doc": "Type of transaction. UNKNOWN used for forward compatibility when new types are added."
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "TransactionStatus",
+        "doc": "Current state of the transaction in its lifecycle.",
+        "symbols": ["UNKNOWN", "PENDING", "PROCESSING", "COMPLETED", "FAILED", "REVERSED", "CANCELLED"],
+        "default": "UNKNOWN"
+      },
+      "default": "PENDING",
+      "doc": "Transaction lifecycle status. State machine: PENDING -> PROCESSING -> COMPLETED/FAILED."
+    },
+    {
+      "name": "merchantInfo",
+      "type": ["null", {
+        "type": "record",
+        "name": "MerchantInfo",
+        "doc": "Merchant details for payment transactions.",
+        "fields": [
+          {"name": "merchantId", "type": "string", "doc": "Unique merchant identifier."},
+          {"name": "merchantName", "type": "string", "doc": "Display name of the merchant."},
+          {"name": "category", "type": "string", "default": "OTHER", "doc": "MCC category code."}
+        ]
+      }],
+      "default": null,
+      "doc": "Merchant details. Populated for PAYMENT transactions, null otherwise."
+    },
+    {
+      "name": "fraudScore",
+      "type": "int",
+      "default": 0,
+      "doc": "Risk score from fraud detection system. Range: 0-100. Higher = more suspicious. Threshold for review: 75."
+    },
+    {
+      "name": "metadata",
+      "type": {
+        "type": "map",
+        "values": "string"
+      },
+      "default": {},
+      "doc": "Extensible metadata for integration. Max 10 entries, 255 chars per value. Reserved keys: 'correlationId', 'requestId'."
+    },
+    {
+      "name": "auditInfo",
+      "type": {
+        "type": "record",
+        "name": "AuditInfo",
+        "doc": "Audit trail information for compliance.",
+        "fields": [
+          {"name": "createdBy", "type": "string", "doc": "System or user that initiated the transaction."},
+          {"name": "createdAt", "type": {"type": "long", "logicalType": "timestamp-millis"}, "doc": "Creation timestamp."},
+          {"name": "lastModifiedBy", "type": ["null", "string"], "default": null, "doc": "Last modifier (if changed)."},
+          {"name": "lastModifiedAt", "type": ["null", {"type": "long", "logicalType": "timestamp-millis"}], "default": null, "doc": "Last modification timestamp."}
+        ]
+      },
+      "doc": "Audit trail for compliance and debugging. Required for all transactions."
+    }
+  ]
+}

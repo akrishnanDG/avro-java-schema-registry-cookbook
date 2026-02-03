@@ -1,0 +1,40 @@
+{
+  "type": "record",
+  "name": "Address",
+  "namespace": "com.bank.common",
+  "doc": "Represents a physical or mailing address. Used across multiple domain contexts including customer billing, account statements, and merchant locations. All fields except street2 are required.",
+  "fields": [
+    {
+      "name": "street1",
+      "type": "string",
+      "doc": "Primary street address line. Maximum 100 characters."
+    },
+    {
+      "name": "street2",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Secondary street address line (apartment, suite, unit). Optional. Maximum 50 characters."
+    },
+    {
+      "name": "city",
+      "type": "string",
+      "doc": "City or municipality name. Maximum 50 characters."
+    },
+    {
+      "name": "state",
+      "type": "string",
+      "doc": "State, province, or region. For US addresses, use 2-letter state code (e.g., 'CA', 'NY')."
+    },
+    {
+      "name": "postalCode",
+      "type": "string",
+      "doc": "Postal or ZIP code. For US addresses, supports both 5-digit (12345) and ZIP+4 (12345-6789) formats."
+    },
+    {
+      "name": "country",
+      "type": "string",
+      "default": "US",
+      "doc": "ISO 3166-1 alpha-2 country code. Defaults to 'US' for domestic addresses."
+    }
+  ]
+}

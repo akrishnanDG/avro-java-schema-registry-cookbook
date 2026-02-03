@@ -1,0 +1,37 @@
+{
+  "type": "record",
+  "name": "AccountCreatedEvent",
+  "namespace": "com.bank.ch04",
+  "doc": "Event emitted when a new account is created. Part of account-events topic.",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "doc": "Unique event identifier (UUID v4)."
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Event timestamp in UTC milliseconds."
+    },
+    {
+      "name": "accountId",
+      "type": "string",
+      "doc": "The ID of the newly created account."
+    },
+    {
+      "name": "ownerName",
+      "type": "string",
+      "doc": "Full name of the account owner."
+    },
+    {
+      "name": "initialBalance",
+      "type": "long",
+      "default": 0,
+      "doc": "Initial balance in cents."
+    }
+  ]
+}

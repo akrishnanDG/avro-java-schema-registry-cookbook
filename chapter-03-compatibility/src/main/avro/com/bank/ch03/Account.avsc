@@ -1,0 +1,36 @@
+{
+  "type": "record",
+  "name": "Account",
+  "namespace": "com.bank.ch03",
+  "doc": "Base Account schema used for demonstrating compatibility modes. This schema evolves across versions to show what changes are allowed under different compatibility settings.",
+  "fields": [
+    {
+      "name": "accountId",
+      "type": "string",
+      "doc": "Unique account identifier. Format: 2-letter country code + 12 digits."
+    },
+    {
+      "name": "balance",
+      "type": "long",
+      "doc": "Account balance in cents."
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "AccountStatus",
+        "doc": "Account lifecycle status.",
+        "symbols": ["UNKNOWN", "ACTIVE", "SUSPENDED", "CLOSED"],
+        "default": "UNKNOWN"
+      },
+      "default": "UNKNOWN",
+      "doc": "Current account status."
+    },
+    {
+      "name": "currency",
+      "type": "string",
+      "default": "USD",
+      "doc": "ISO 4217 currency code."
+    }
+  ]
+}

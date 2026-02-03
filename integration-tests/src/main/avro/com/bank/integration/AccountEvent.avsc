@@ -1,0 +1,42 @@
+{
+  "type": "record",
+  "name": "AccountEvent",
+  "namespace": "com.bank.integration",
+  "doc": "Account event for integration testing.",
+  "fields": [
+    {
+      "name": "eventId",
+      "type": "string",
+      "doc": "Unique event identifier."
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Event timestamp."
+    },
+    {
+      "name": "accountId",
+      "type": "string",
+      "doc": "Account identifier."
+    },
+    {
+      "name": "balance",
+      "type": "long",
+      "doc": "Account balance in cents."
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "AccountStatus",
+        "symbols": ["UNKNOWN", "ACTIVE", "SUSPENDED", "CLOSED"],
+        "default": "UNKNOWN"
+      },
+      "default": "UNKNOWN",
+      "doc": "Account status."
+    }
+  ]
+}

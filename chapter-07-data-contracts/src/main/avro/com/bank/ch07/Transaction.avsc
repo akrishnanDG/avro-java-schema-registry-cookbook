@@ -1,0 +1,89 @@
+{
+  "type": "record",
+  "name": "Transaction",
+  "namespace": "com.bank.ch07",
+  "doc": "Financial transaction used for demonstrating data contract rules.",
+  "fields": [
+    {
+      "name": "transactionId",
+      "type": "string",
+      "doc": "Unique transaction identifier (UUID v4)."
+    },
+    {
+      "name": "amount",
+      "type": {
+        "type": "bytes",
+        "logicalType": "decimal",
+        "precision": 10,
+        "scale": 2
+      },
+      "doc": "Transaction amount with 2 decimal places."
+    },
+    {
+      "name": "currency",
+      "type": "string",
+      "default": "USD",
+      "doc": "ISO 4217 currency code."
+    },
+    {
+      "name": "sourceAccountId",
+      "type": "string",
+      "doc": "Source account identifier."
+    },
+    {
+      "name": "destinationAccountId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Destination account (null for withdrawals)."
+    },
+    {
+      "name": "timestamp",
+      "type": {
+        "type": "long",
+        "logicalType": "timestamp-millis"
+      },
+      "doc": "Transaction timestamp in UTC."
+    },
+    {
+      "name": "email",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Email for notification."
+    },
+    {
+      "name": "ssn",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Customer SSN (for compliance)."
+    },
+    {
+      "name": "age",
+      "type": ["null", "int"],
+      "default": null,
+      "doc": "Customer age."
+    },
+    {
+      "name": "phone",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Customer phone number."
+    },
+    {
+      "name": "fraudScore",
+      "type": "int",
+      "default": 0,
+      "doc": "Fraud risk score (0-100)."
+    },
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "TransactionStatus",
+        "symbols": ["PENDING", "COMPLETED", "FAILED", "REVERSED"],
+        "default": "PENDING"
+      },
+      "default": "PENDING",
+      "doc": "Transaction lifecycle status."
+    }
+  ]
+}
